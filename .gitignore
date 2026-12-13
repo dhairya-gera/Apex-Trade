@@ -1,8 +1,6 @@
-db.properties
-*.properties
-!db.properties.example
 .env
 *.local
+db.properties
 
 *.class
 out/
@@ -30,3 +28,6 @@ data/trades.ser
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+
+db.properties
