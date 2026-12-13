@@ -1,7 +1,18 @@
+-- ==========================================================
+-- APEX TRADE - Paper Stock Exchange
+-- Database Schema and Seed Data
+-- ==========================================================
+-- Run this file in MySQL:  mysql -u root -p < schema.sql
+-- ==========================================================
+
 DROP DATABASE IF EXISTS apex_trade;
 CREATE DATABASE apex_trade;
 USE apex_trade;
 
+-- -----------------------------------------------------------
+-- TABLE: users
+-- Stores registered trader accounts and their cash balance.
+-- -----------------------------------------------------------
 CREATE TABLE users (
     user_id        INT AUTO_INCREMENT PRIMARY KEY,
     username       VARCHAR(50)  NOT NULL UNIQUE,
@@ -11,6 +22,11 @@ CREATE TABLE users (
     created_at     TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
 );
 
+-- -----------------------------------------------------------
+-- TABLE: stocks
+-- Master list of tradeable companies.
+-- previous_close is kept for daily change calculation.
+-- -----------------------------------------------------------
 CREATE TABLE stocks (
     stock_id       INT AUTO_INCREMENT PRIMARY KEY,
     symbol         VARCHAR(10)  NOT NULL UNIQUE,
@@ -22,6 +38,12 @@ CREATE TABLE stocks (
     created_at     TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
 );
 
+-- -----------------------------------------------------------
+-- TABLE: orders
+-- Every buy/sell limit order placed by a user.
+-- status: OPEN | PARTIAL | FILLED | CANCELLED
+-- order_type: BUY | SELL
+-- -----------------------------------------------------------
 CREATE TABLE orders (
     order_id        INT AUTO_INCREMENT PRIMARY KEY,
     user_id         INT         NOT NULL,
@@ -36,6 +58,9 @@ CREATE TABLE orders (
     FOREIGN KEY (stock_id) REFERENCES stocks(stock_id)
 );
 
+-- -----------------------------------------------------------
+-- TABLE: trades
+-- Each row = one matched execution between a buyer and seller.
 -- -----------------------------------------------------------
 CREATE TABLE trades (
     trade_id       INT AUTO_INCREMENT PRIMARY KEY,
@@ -54,7 +79,11 @@ CREATE TABLE trades (
     FOREIGN KEY (seller_id)     REFERENCES users(user_id)
 );
 
-
+-- -----------------------------------------------------------
+-- TABLE: portfolios
+-- Current share holdings per user per stock.
+-- avg_buy_price tracks the weighted average purchase price.
+-- -----------------------------------------------------------
 CREATE TABLE portfolios (
     portfolio_id   INT AUTO_INCREMENT PRIMARY KEY,
     user_id        INT    NOT NULL,
@@ -66,6 +95,10 @@ CREATE TABLE portfolios (
     FOREIGN KEY (stock_id) REFERENCES stocks(stock_id)
 );
 
+
+-- ==========================================================
+-- SEED DATA: 8 Fake Companies (diverse sectors)
+-- ==========================================================
 INSERT INTO stocks (symbol, company_name, current_price, previous_close, total_shares, sector) VALUES
 ('APEX', 'Apex Technologies Ltd',    152.40, 150.00, 1000000, 'Technology'),
 ('NOVA', 'Nova Energy Corp',          87.25,  85.50,  500000, 'Energy'),
@@ -76,12 +109,18 @@ INSERT INTO stocks (symbol, company_name, current_price, previous_close, total_s
 ('NXGN', 'NexGen Robotics',         318.75, 310.50,  300000, 'Technology'),
 ('GRNA', 'GreenArc Foods Ltd',       67.50,  65.00,  900000, 'FMCG');
 
-
+-- ==========================================================
+-- SEED DATA: 2 Sample Users (for quick demo/testing)
+-- Passwords are plain text — acceptable for a college demo.
+-- ==========================================================
 INSERT INTO users (username, password, full_name, balance) VALUES
 ('alice', 'alice123', 'Alice Sharma', 500000.00),
 ('bob',   'bob123',   'Bob Patel',   500000.00);
 
-
+-- ==========================================================
+-- Give Alice and Bob some initial holdings so the demo
+-- has sellers from the start.
+-- ==========================================================
 INSERT INTO portfolios (user_id, stock_id, quantity, avg_buy_price) VALUES
 (1, 1, 200, 148.00),   -- Alice holds 200 APEX
 (1, 3, 100, 218.50),   -- Alice holds 100 ZENT
