@@ -1,8 +1,6 @@
 package exception;
 
 public class InsufficientSharesException extends Exception {
-    private static final long serialVersionUID = 1L;
-
     private int required;
     private int available;
 
