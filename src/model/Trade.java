@@ -1,10 +1,6 @@
 package model;
 
-import java.io.Serializable;
-
-public class Trade implements Displayable, Serializable {
-    private static final long serialVersionUID = 2L;
-
+public class Trade implements Displayable {
     private int tradeId;
     private int buyOrderId;
     private int sellOrderId;

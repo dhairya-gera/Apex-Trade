@@ -1,10 +1,6 @@
 package model;
 
-import java.io.Serializable;
-
-public class User implements Displayable, Serializable, Comparable<User> {
-    private static final long serialVersionUID = 1L;
-
+public class User implements Displayable, Comparable<User> {
     private int userId;
     private String username;
     private String password;

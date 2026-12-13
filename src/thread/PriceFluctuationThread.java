@@ -38,7 +38,11 @@ public class PriceFluctuationThread extends Thread {
 
             double deltaPercent = (Math.random() * 3.0) - 1.5;
             if (Math.abs(deltaPercent) < 0.25) {
-                deltaPercent = (deltaPercent >= 0) ? 0.35 : -0.35;
+                if (deltaPercent >= 0) {
+                    deltaPercent = 0.35;
+                } else {
+                    deltaPercent = -0.35;
+                }
             }
             double newPrice = s.getCurrentPrice() * (1.0 + (deltaPercent / 100.0));
             if (newPrice < 1.0) {

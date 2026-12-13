@@ -5,12 +5,10 @@ import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import model.Stock;
 import exception.StockNotFoundException;
 
 public class StockDAO {
-    private LinkedHashMap<String, Stock> cache = new LinkedHashMap<String, Stock>();
 
     public ArrayList<Stock> findAll() {
         ArrayList<Stock> list = new ArrayList<Stock>();
@@ -21,9 +19,7 @@ public class StockDAO {
             stmt = conn.createStatement();
             rs = stmt.executeQuery("SELECT * FROM stocks ORDER BY stock_id ASC");
             while (rs.next()) {
-                Stock s = mapStock(rs);
-                list.add(s);
-                cache.put(s.getSymbol(), s);
+                list.add(mapStock(rs));
             }
         } catch (SQLException e) {
             System.err.println("[StockDAO] Query error: " + e.getMessage());
@@ -43,9 +39,7 @@ public class StockDAO {
             String sql = "SELECT * FROM stocks WHERE symbol = '" + symbol.trim().toUpperCase() + "'";
             rs = stmt.executeQuery(sql);
             if (rs.next()) {
-                Stock s = mapStock(rs);
-                cache.put(s.getSymbol(), s);
-                return s;
+                return mapStock(rs);
             } else {
                 throw new StockNotFoundException("Stock with symbol '" + symbol + "' not found.");
             }

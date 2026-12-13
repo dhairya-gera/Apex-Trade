@@ -13,33 +13,46 @@ public class Constants {
     public static final String DB_DRIVER = "com.mysql.cj.jdbc.Driver";
 
     static {
-        Properties props = new Properties();
-        File propFile = new File("db.properties");
-        if (propFile.exists()) {
-            try (FileInputStream fis = new FileInputStream(propFile)) {
-                props.load(fis);
-            } catch (IOException e) {
+        Properties props = loadPropertiesFile("db.properties");
+        DB_URL = resolveSetting(props, "db.url", "DB_URL", "jdbc:mysql://localhost:3306/apex_trade");
+        DB_USER = resolveSetting(props, "db.user", "DB_USER", "root");
+        DB_PASSWORD = resolveSetting(props, "db.password", "DB_PASSWORD", "root");
+    }
 
+    private static Properties loadPropertiesFile(String fileName) {
+        Properties props = new Properties();
+        File propFile = new File(fileName);
+        if (!propFile.exists()) {
+            return props;
+        }
+
+        FileInputStream fis = null;
+        try {
+            fis = new FileInputStream(propFile);
+            props.load(fis);
+        } catch (IOException e) {
+            // Fall back to environment variables or defaults if file cannot be read
+        } finally {
+            if (fis != null) {
+                try {
+                    fis.close();
+                } catch (IOException e) {
+                }
             }
         }
+        return props;
+    }
 
-        String url = props.getProperty("db.url");
-        if (url == null || url.trim().isEmpty()) {
-            url = System.getenv("DB_URL");
+    private static String resolveSetting(Properties props, String propKey, String envKey, String fallback) {
+        String value = props.getProperty(propKey);
+        if (value != null && !value.trim().isEmpty()) {
+            return value.trim();
         }
-        DB_URL = (url != null && !url.trim().isEmpty()) ? url.trim() : "jdbc:mysql://localhost:3306/apex_trade";
-
-        String user = props.getProperty("db.user");
-        if (user == null || user.trim().isEmpty()) {
-            user = System.getenv("DB_USER");
+        value = System.getenv(envKey);
+        if (value != null && !value.trim().isEmpty()) {
+            return value.trim();
         }
-        DB_USER = (user != null && !user.trim().isEmpty()) ? user.trim() : "root";
-
-        String pass = props.getProperty("db.password");
-        if (pass == null || pass.trim().isEmpty()) {
-            pass = System.getenv("DB_PASSWORD");
-        }
-        DB_PASSWORD = (pass != null && !pass.trim().isEmpty()) ? pass.trim() : "root";
+        return fallback;
     }
 
     public static final double DEFAULT_BALANCE = 100000.00;
@@ -53,9 +66,6 @@ public class Constants {
     public static final String STATUS_PARTIAL = "PARTIAL";
     public static final String STATUS_FILLED = "FILLED";
     public static final String STATUS_CANCELLED = "CANCELLED";
-
-    public static final String TRADE_LOG_FILE = "data/trade_log.txt";
-    public static final String TRADE_SER_FILE = "data/trades.ser";
 
     public static final Object TRADE_LOCK = new Object();
 

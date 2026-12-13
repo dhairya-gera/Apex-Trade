@@ -13,7 +13,15 @@ public class TableFormatter {
         return sb.toString();
     }
 
-    public static void printTable(ArrayList<? extends Displayable> items) {
+    private static String padRight(String text, int width) {
+        StringBuilder sb = new StringBuilder(text);
+        while (sb.length() < width) {
+            sb.append(' ');
+        }
+        return sb.toString();
+    }
+
+    public static void printTable(ArrayList<Displayable> items) {
         if (items == null || items.isEmpty()) {
             System.out.println("  (No records found)");
             return;
@@ -57,7 +65,7 @@ public class TableFormatter {
         StringBuffer dividerBuffer = new StringBuffer();
 
         for (int i = 0; i < colCount; i++) {
-            headerBuffer.append(String.format(" %-" + colWidths[i] + "s |", headers[i]));
+            headerBuffer.append(' ').append(padRight(headers[i], colWidths[i])).append(" |");
             for (int k = 0; k < colWidths[i] + 3; k++) {
                 dividerBuffer.append('-');
             }
@@ -70,8 +78,11 @@ public class TableFormatter {
         for (int r = 0; r < rows.length; r++) {
             StringBuilder rowBuilder = new StringBuilder();
             for (int c = 0; c < colCount; c++) {
-                String val = (c < rows[r].length && rows[r][c] != null) ? rows[r][c] : "";
-                rowBuilder.append(String.format(" %-" + colWidths[c] + "s |", val));
+                String val = "";
+                if (c < rows[r].length && rows[r][c] != null) {
+                    val = rows[r][c];
+                }
+                rowBuilder.append(' ').append(padRight(val, colWidths[c])).append(" |");
             }
             System.out.println(rowBuilder.toString());
         }
@@ -89,8 +100,11 @@ public class TableFormatter {
         }
 
         for (int i = 0; i < labels.length; i++) {
-            String val = (i < values.length && values[i] != null) ? values[i] : "N/A";
-            System.out.println(String.format("  %-" + (maxLabelLen + 2) + "s : %s", labels[i], val));
+            String val = "N/A";
+            if (i < values.length && values[i] != null) {
+                val = values[i];
+            }
+            System.out.println("  " + padRight(labels[i], maxLabelLen + 2) + ": " + val);
         }
         System.out.println();
     }

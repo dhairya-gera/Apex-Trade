@@ -20,11 +20,10 @@ public class MatchingEngine implements Runnable {
 
     public OrderBook getOrderBook(int stockId) {
         synchronized (orderBooks) {
-            Integer key = Integer.valueOf(stockId);
-            if (!orderBooks.containsKey(key)) {
-                orderBooks.put(key, new OrderBook(stockId));
+            if (!orderBooks.containsKey(stockId)) {
+                orderBooks.put(stockId, new OrderBook(stockId));
             }
-            return orderBooks.get(key);
+            return orderBooks.get(stockId);
         }
     }
 
@@ -64,51 +63,42 @@ public class MatchingEngine implements Runnable {
         while (true) {
             Order bestBuy;
             Order bestSell;
+            int tradeQty;
+            double execPrice;
 
             synchronized (book) {
                 bestBuy = book.peekBestBuy();
                 bestSell = book.peekBestSell();
-            }
 
-            if (bestBuy == null || bestSell == null) {
-                break;
-            }
+                if (bestBuy == null || bestSell == null || bestBuy.getPrice() < bestSell.getPrice()) {
+                    break;
+                }
 
-            if (bestBuy.getPrice() < bestSell.getPrice()) {
-                break;
-            }
-
-            synchronized (book) {
                 bestBuy = book.pollBestBuy();
                 bestSell = book.pollBestSell();
+
+                tradeQty = Math.min(bestBuy.getRemainingQuantity(), bestSell.getRemainingQuantity());
+                execPrice = bestSell.getPrice();
+
+                bestBuy.setFilledQuantity(bestBuy.getFilledQuantity() + tradeQty);
+                bestSell.setFilledQuantity(bestSell.getFilledQuantity() + tradeQty);
+
+                if (bestBuy.getFilledQuantity() >= bestBuy.getQuantity()) {
+                    bestBuy.setStatus(Constants.STATUS_FILLED);
+                } else {
+                    bestBuy.setStatus(Constants.STATUS_PARTIAL);
+                    book.addBuyOrder(bestBuy);
+                }
+
+                if (bestSell.getFilledQuantity() >= bestSell.getQuantity()) {
+                    bestSell.setStatus(Constants.STATUS_FILLED);
+                } else {
+                    bestSell.setStatus(Constants.STATUS_PARTIAL);
+                    book.addSellOrder(bestSell);
+                }
             }
 
-            if (bestBuy == null || bestSell == null) {
-                break;
-            }
-
-            int buyRem = bestBuy.getRemainingQuantity();
-            int sellRem = bestSell.getRemainingQuantity();
-            int tradeQty = Math.min(buyRem, sellRem);
-            double execPrice = bestSell.getPrice();
-
-            bestBuy.setFilledQuantity(bestBuy.getFilledQuantity() + tradeQty);
-            bestSell.setFilledQuantity(bestSell.getFilledQuantity() + tradeQty);
-
-            if (bestBuy.getFilledQuantity() >= bestBuy.getQuantity()) {
-                bestBuy.setStatus(Constants.STATUS_FILLED);
-            } else {
-                bestBuy.setStatus(Constants.STATUS_PARTIAL);
-                book.addBuyOrder(bestBuy);
-            }
-
-            if (bestSell.getFilledQuantity() >= bestSell.getQuantity()) {
-                bestSell.setStatus(Constants.STATUS_FILLED);
-            } else {
-                bestSell.setStatus(Constants.STATUS_PARTIAL);
-                book.addSellOrder(bestSell);
-            }
-
+            // Settle outside the OrderBook lock so TRADE_LOCK is never nested inside book lock
             tradeService.executeTrade(bestBuy, bestSell, tradeQty, execPrice);
         }
     }
@@ -117,7 +107,7 @@ public class MatchingEngine implements Runnable {
         synchronized (orderBooks) {
             ArrayList<Integer> keys = new ArrayList<Integer>(orderBooks.keySet());
             for (int i = 0; i < keys.size(); i++) {
-                matchOrdersForStock(keys.get(i).intValue());
+                matchOrdersForStock(keys.get(i));
             }
         }
     }

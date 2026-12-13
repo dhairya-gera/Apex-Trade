@@ -35,12 +35,7 @@ public class OrderService {
     public Order placeBuyOrder(int userId, String symbol, double price, int quantity)
             throws InvalidOrderException, InsufficientFundsException, UserNotFoundException, StockNotFoundException {
 
-        if (price <= 0.0) {
-            throw new InvalidOrderException("Limit buy price must be positive. Given: " + price);
-        }
-        if (quantity <= 0) {
-            throw new InvalidOrderException("Order quantity must be positive. Given: " + quantity);
-        }
+        validateOrderInputs(price, quantity, "buy");
 
         Stock stock = stockDAO.findBySymbol(symbol);
         double totalRequiredFunds = price * quantity;
@@ -58,12 +53,7 @@ public class OrderService {
             order.setOrderId(generatedId);
             order.setStockSymbol(stock.getSymbol());
 
-            try {
-                orderQueue.produce(order);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-
+            enqueueOrder(order);
             return order;
         }
     }
@@ -71,12 +61,7 @@ public class OrderService {
     public Order placeSellOrder(int userId, String symbol, double price, int quantity)
             throws InvalidOrderException, InsufficientSharesException, UserNotFoundException, StockNotFoundException {
 
-        if (price <= 0.0) {
-            throw new InvalidOrderException("Limit sell price must be positive. Given: " + price);
-        }
-        if (quantity <= 0) {
-            throw new InvalidOrderException("Order quantity must be positive. Given: " + quantity);
-        }
+        validateOrderInputs(price, quantity, "sell");
 
         Stock stock = stockDAO.findBySymbol(symbol);
 
@@ -93,13 +78,25 @@ public class OrderService {
             order.setOrderId(generatedId);
             order.setStockSymbol(stock.getSymbol());
 
-            try {
-                orderQueue.produce(order);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-
+            enqueueOrder(order);
             return order;
+        }
+    }
+
+    private void validateOrderInputs(double price, int quantity, String side) throws InvalidOrderException {
+        if (price <= 0.0) {
+            throw new InvalidOrderException("Limit " + side + " price must be positive. Given: " + price);
+        }
+        if (quantity <= 0) {
+            throw new InvalidOrderException("Order quantity must be positive. Given: " + quantity);
+        }
+    }
+
+    private void enqueueOrder(Order order) {
+        try {
+            orderQueue.produce(order);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

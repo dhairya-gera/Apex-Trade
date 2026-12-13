@@ -2,6 +2,7 @@ package menu;
 
 import java.util.Scanner;
 import java.util.ArrayList;
+import model.Displayable;
 import model.User;
 import model.Portfolio;
 import model.Trade;
@@ -48,7 +49,7 @@ public class PortfolioMenu extends AbstractMenu {
             return;
         }
 
-        TableFormatter.printTable(holdings);
+        TableFormatter.printTable(new ArrayList<Displayable>(holdings));
 
         double totalInvested = portfolioService.getTotalInvestedValue(currentUser.getUserId());
         double totalCurrent = portfolioService.getTotalPortfolioValue(currentUser.getUserId());
@@ -68,7 +69,7 @@ public class PortfolioMenu extends AbstractMenu {
             return;
         }
 
-        TableFormatter.printTable(trades);
+        TableFormatter.printTable(new ArrayList<Displayable>(trades));
         System.out.println("  Total Trades Settled: " + trades.size());
     }
 }

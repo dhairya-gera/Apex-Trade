@@ -74,10 +74,8 @@ flowchart TD
     P --> Q4[Update Orders in DB: filled_quantity, status = PARTIAL or FILLED]
     P --> Q5[Update Stock current_price to tradePrice]
     P --> Q6[Insert Trade record in DB]
-    P --> Q7[Append to data/trade_log.txt via BufferedWriter]
-    P --> Q8[Serialize sessionTrades to data/trades.ser via ObjectOutputStream]
 
-    Q8 --> R{Order remaining quantity > 0?}
+    Q6 --> R{Order remaining quantity > 0?}
     R -- Yes --> S[Re-enqueue partial order to PriorityQueue]
     R -- No --> T[Order complete]
     S --> L

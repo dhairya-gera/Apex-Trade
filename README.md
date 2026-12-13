@@ -108,7 +108,7 @@ java -cp "bin;lib/*" app.ApexTrade
      - Bob receives ₹250.00 refund (difference of ₹5.00/share).
      - Alice receives ₹7,500.00 credited to her cash balance.
      - Bob's portfolio now reflects 50 shares of APEX @ ₹150.00.
-     - Trade logged to console, database, `data/trade_log.txt`, and `data/trades.ser`.
+     - Trade logged to console and MySQL database (`trades` table).
 
 ---
 

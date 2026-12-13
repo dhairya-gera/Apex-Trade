@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.TreeMap;
 import java.util.Set;
 import java.util.Iterator;
+import model.Displayable;
 import model.Stock;
 import model.Order;
 import model.OrderBook;
@@ -49,7 +50,7 @@ public class StockMenu extends AbstractMenu {
     private void listAllStocks() {
         ArrayList<Stock> stocks = stockService.getAllStocks();
         System.out.println("\n--- [Active Market Tickers] ---");
-        TableFormatter.printTable(stocks);
+        TableFormatter.printTable(new ArrayList<Displayable>(stocks));
     }
 
     private void viewStockOrderBook() {
@@ -86,39 +87,33 @@ public class StockMenu extends AbstractMenu {
         System.out.println("==================================================");
 
         ArrayList<Order> buys = book.getTopBuyOrders(topN);
-        System.out.println("\n  [BID / BUY QUEUE - Highest Price First]");
-        if (buys.isEmpty()) {
-            System.out.println("    (No active buy limit orders in queue)");
-        } else {
-            String[] headers = { "Price (INR)", "Total Qty", "Remaining Qty" };
-            String[][] data = new String[buys.size()][3];
-            Iterator<Order> it = buys.iterator();
-            int r = 0;
-            while (it.hasNext()) {
-                Order o = it.next();
-                data[r][0] = String.format("%.2f", o.getPrice());
-                data[r][1] = String.valueOf(o.getQuantity());
-                data[r][2] = String.valueOf(o.getRemainingQuantity());
-                r++;
-            }
-            TableFormatter.printGrid(headers, data);
-        }
+        printOrderBookSide("[BID / BUY QUEUE - Highest Price First]",
+                "(No active buy limit orders in queue)", buys);
 
         ArrayList<Order> sells = book.getTopSellOrders(topN);
-        System.out.println("\n  [ASK / SELL QUEUE - Lowest Price First]");
-        if (sells.isEmpty()) {
-            System.out.println("    (No active sell limit orders in queue)");
-        } else {
-            String[] headers = { "Price (INR)", "Total Qty", "Remaining Qty" };
-            String[][] data = new String[sells.size()][3];
-            for (int i = 0; i < sells.size(); i++) {
-                Order o = sells.get(i);
-                data[i][0] = String.format("%.2f", o.getPrice());
-                data[i][1] = String.valueOf(o.getQuantity());
-                data[i][2] = String.valueOf(o.getRemainingQuantity());
-            }
-            TableFormatter.printGrid(headers, data);
+        printOrderBookSide("[ASK / SELL QUEUE - Lowest Price First]",
+                "(No active sell limit orders in queue)", sells);
+    }
+
+    private void printOrderBookSide(String heading, String emptyMessage, ArrayList<Order> orders) {
+        System.out.println("\n  " + heading);
+        if (orders.isEmpty()) {
+            System.out.println("    " + emptyMessage);
+            return;
         }
+
+        String[] headers = { "Price (INR)", "Total Qty", "Remaining Qty" };
+        String[][] data = new String[orders.size()][3];
+        Iterator<Order> it = orders.iterator();
+        int r = 0;
+        while (it.hasNext()) {
+            Order o = it.next();
+            data[r][0] = String.format("%.2f", o.getPrice());
+            data[r][1] = String.valueOf(o.getQuantity());
+            data[r][2] = String.valueOf(o.getRemainingQuantity());
+            r++;
+        }
+        TableFormatter.printGrid(headers, data);
     }
 
     private void viewStocksBySector() {

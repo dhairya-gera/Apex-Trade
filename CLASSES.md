@@ -54,10 +54,6 @@ graph TD
   - `model.User implements Comparable<User>` (natural ordering alphabetically by username)
   - `model.Order implements Comparable<Order>` (natural ordering chronologically by orderId)
 
-- **`java.io.Serializable`**:
-  - `model.User implements Serializable`
-  - `model.Trade implements Serializable` (used for binary object serialization into `data/trades.ser`)
-
 - **`java.lang.Runnable`**:
   - `thread.MatchingEngine implements Runnable` (executed within an independent worker thread)
 

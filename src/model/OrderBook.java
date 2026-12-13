@@ -1,7 +1,9 @@
 package model;
 
-import java.util.PriorityQueue;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.PriorityQueue;
 import util.BuyOrderComparator;
 import util.SellOrderComparator;
 
@@ -12,7 +14,6 @@ public class OrderBook {
 
     public OrderBook(int stockId) {
         this.stockId = stockId;
-
         this.buyQueue = new PriorityQueue<Order>(11, new BuyOrderComparator());
         this.sellQueue = new PriorityQueue<Order>(11, new SellOrderComparator());
     }
@@ -54,27 +55,20 @@ public class OrderBook {
     }
 
     public synchronized ArrayList<Order> getTopBuyOrders(int count) {
-        ArrayList<Order> result = new ArrayList<Order>();
-        PriorityQueue<Order> copy = new PriorityQueue<Order>(
-                Math.max(1, this.buyQueue.size()), new BuyOrderComparator());
-        copy.addAll(this.buyQueue);
-
-        int limit = Math.min(count, copy.size());
-        for (int i = 0; i < limit; i++) {
-            result.add(copy.poll());
-        }
-        return result;
+        return getTopOrders(this.buyQueue, new BuyOrderComparator(), count);
     }
 
     public synchronized ArrayList<Order> getTopSellOrders(int count) {
-        ArrayList<Order> result = new ArrayList<Order>();
-        PriorityQueue<Order> copy = new PriorityQueue<Order>(
-                Math.max(1, this.sellQueue.size()), new SellOrderComparator());
-        copy.addAll(this.sellQueue);
+        return getTopOrders(this.sellQueue, new SellOrderComparator(), count);
+    }
 
-        int limit = Math.min(count, copy.size());
-        for (int i = 0; i < limit; i++) {
-            result.add(copy.poll());
+    private ArrayList<Order> getTopOrders(PriorityQueue<Order> queue, Comparator<Order> comparator, int count) {
+        ArrayList<Order> sorted = new ArrayList<Order>(queue);
+        Collections.sort(sorted, comparator);
+
+        ArrayList<Order> result = new ArrayList<Order>();
+        for (int i = 0; i < sorted.size() && i < count; i++) {
+            result.add(sorted.get(i));
         }
         return result;
     }
