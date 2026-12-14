@@ -14,7 +14,8 @@ public class Portfolio implements Displayable {
     public Portfolio() {
     }
 
-    public Portfolio(int portfolioId, int userId, int stockId, int quantity, double avgBuyPrice) {
+    public Portfolio(int portfolioId, int userId, int stockId,
+            int quantity, double avgBuyPrice) {
         this.portfolioId = portfolioId;
         this.userId = userId;
         this.stockId = stockId;
@@ -22,76 +23,36 @@ public class Portfolio implements Displayable {
         this.avgBuyPrice = avgBuyPrice;
     }
 
-    public int getPortfolioId() {
-        return this.portfolioId;
-    }
+    public int getPortfolioId() { return portfolioId; }
+    public void setPortfolioId(int portfolioId) { this.portfolioId = portfolioId; }
 
-    public void setPortfolioId(int portfolioId) {
-        this.portfolioId = portfolioId;
-    }
+    public int getUserId() { return userId; }
+    public void setUserId(int userId) { this.userId = userId; }
 
-    public int getUserId() {
-        return this.userId;
-    }
+    public int getStockId() { return stockId; }
+    public void setStockId(int stockId) { this.stockId = stockId; }
 
-    public void setUserId(int userId) {
-        this.userId = userId;
-    }
+    public int getQuantity() { return quantity; }
+    public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    public int getStockId() {
-        return this.stockId;
-    }
+    public double getAvgBuyPrice() { return avgBuyPrice; }
+    public void setAvgBuyPrice(double avgBuyPrice) { this.avgBuyPrice = avgBuyPrice; }
 
-    public void setStockId(int stockId) {
-        this.stockId = stockId;
-    }
+    public String getStockSymbol() { return stockSymbol; }
+    public void setStockSymbol(String stockSymbol) { this.stockSymbol = stockSymbol; }
 
-    public int getQuantity() {
-        return this.quantity;
-    }
+    public String getCompanyName() { return companyName; }
+    public void setCompanyName(String companyName) { this.companyName = companyName; }
 
-    public void setQuantity(int quantity) {
-        this.quantity = quantity;
-    }
-
-    public double getAvgBuyPrice() {
-        return this.avgBuyPrice;
-    }
-
-    public void setAvgBuyPrice(double avgBuyPrice) {
-        this.avgBuyPrice = avgBuyPrice;
-    }
-
-    public String getStockSymbol() {
-        return this.stockSymbol;
-    }
-
-    public void setStockSymbol(String stockSymbol) {
-        this.stockSymbol = stockSymbol;
-    }
-
-    public String getCompanyName() {
-        return this.companyName;
-    }
-
-    public void setCompanyName(String companyName) {
-        this.companyName = companyName;
-    }
-
-    public double getCurrentPrice() {
-        return this.currentPrice;
-    }
-
-    public void setCurrentPrice(double currentPrice) {
-        this.currentPrice = currentPrice;
-    }
+    public double getCurrentPrice() { return currentPrice; }
+    public void setCurrentPrice(double currentPrice) { this.currentPrice = currentPrice; }
 
     public double getInvestedValue() {
-        return this.avgBuyPrice * this.quantity;
+        return avgBuyPrice * quantity;
     }
 
     public double getCurrentValue() {
-        return this.currentPrice * this.quantity;
+        return currentPrice * quantity;
     }
 
     public double getProfitLoss() {
@@ -100,28 +61,30 @@ public class Portfolio implements Displayable {
 
     public double getProfitLossPercent() {
         double invested = getInvestedValue();
-        if (invested <= 0.0)
-            return 0.0;
-        return (getProfitLoss() / invested) * 100.0;
+        return invested > 0 ? getProfitLoss() / invested * 100 : 0;
     }
 
     @Override
     public String getDisplayHeader() {
         return String.format("%-8s %-22s %8s %12s %12s %14s %14s %10s",
-                "Symbol", "Company", "Qty", "Avg Buy", "Current", "Invested", "Current Val", "P&L %");
+                "Symbol", "Company", "Qty", "Avg Buy", "Current",
+                "Invested", "Current Val", "P&L %");
     }
 
     @Override
     public String getDisplayRow() {
-        String sym = (this.stockSymbol != null) ? this.stockSymbol : String.valueOf(this.stockId);
-        String comp = (this.companyName != null) ? this.companyName : "N/A";
+        String symbol = stockSymbol == null ? String.valueOf(stockId) : stockSymbol;
+        String company = companyName == null ? "N/A" : companyName;
+
         return String.format("%-8s %-22s %8d %12.2f %12.2f %,14.2f %,14.2f %+9.2f%%",
-                sym, comp, this.quantity, this.avgBuyPrice, this.currentPrice,
+                symbol, company, quantity, avgBuyPrice, currentPrice,
                 getInvestedValue(), getCurrentValue(), getProfitLossPercent());
     }
 
     @Override
     public String toString() {
-        return "Portfolio[Stock=" + this.stockSymbol + ", Qty=" + this.quantity + ", Avg=" + this.avgBuyPrice + "]";
+        return "Portfolio[Stock=" + stockSymbol
+                + ", Qty=" + quantity
+                + ", Avg=" + avgBuyPrice + "]";
     }
 }

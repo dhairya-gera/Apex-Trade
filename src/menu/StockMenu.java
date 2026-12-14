@@ -1,28 +1,30 @@
 package menu;
 
-import java.util.Scanner;
 import java.util.ArrayList;
+import java.util.Scanner;
 import java.util.TreeMap;
-import java.util.Set;
-import java.util.Iterator;
+
+import exception.StockNotFoundException;
 import model.Displayable;
-import model.Stock;
 import model.Order;
 import model.OrderBook;
+import model.Stock;
 import service.StockService;
 import thread.MatchingEngine;
-import exception.StockNotFoundException;
-import util.TableFormatter;
 import util.Constants;
+import util.TableFormatter;
 
 public class StockMenu extends AbstractMenu {
     private StockService stockService;
     private MatchingEngine matchingEngine;
 
-    public StockMenu(Scanner scanner, StockService stockService, MatchingEngine matchingEngine) {
+    public StockMenu(Scanner scanner, StockService stockService,
+            MatchingEngine matchingEngine) {
         super(scanner, "STOCK MARKET EXPLORER",
-                new String[] { "List All Listed Companies", "View Stock Details & Order Book",
+                new String[] { "List All Listed Companies",
+                        "View Stock Details & Order Book",
                         "Browse Stocks by Sector", "Back to Dashboard" });
+
         this.stockService = stockService;
         this.matchingEngine = matchingEngine;
     }
@@ -55,11 +57,14 @@ public class StockMenu extends AbstractMenu {
 
     private void viewStockOrderBook() {
         String symbol = readPrompt("Enter Stock Symbol (e.g., APEX, NOVA, ZENT): ");
+
         try {
             Stock stock = stockService.getStockBySymbol(symbol);
 
-            String[] labels = { "Symbol", "Company", "Current Price (INR)", "Previous Close", "Daily Change", "Sector",
-                    "Total Shares" };
+            String[] labels = {
+                    "Symbol", "Company", "Current Price (INR)", "Previous Close",
+                    "Daily Change", "Sector", "Total Shares"
+            };
             String[] values = {
                     stock.getSymbol(),
                     stock.getCompanyName(),
@@ -69,10 +74,9 @@ public class StockMenu extends AbstractMenu {
                     stock.getSector(),
                     String.format("%,d", stock.getTotalShares())
             };
+
             TableFormatter.printDetails("Stock Profile: " + stock.getSymbol(), labels, values);
-
             renderOrderBook(stock.getStockId(), stock.getSymbol());
-
         } catch (StockNotFoundException e) {
             System.out.println("  [!] Lookup error: " + e.getMessage());
         }
@@ -80,55 +84,50 @@ public class StockMenu extends AbstractMenu {
 
     private void renderOrderBook(int stockId, String symbol) {
         OrderBook book = matchingEngine.getOrderBook(stockId);
-        int topN = Constants.ORDER_BOOK_DISPLAY_COUNT;
 
         System.out.println("==================================================");
         System.out.println("  LIVE DEPTH OF MARKET (ORDER BOOK): " + symbol);
         System.out.println("==================================================");
 
-        ArrayList<Order> buys = book.getTopBuyOrders(topN);
-        printOrderBookSide("[BID / BUY QUEUE - Highest Price First]",
-                "(No active buy limit orders in queue)", buys);
+        System.out.println("\n  [BID / BUY QUEUE - Highest Price First]");
+        printOrders(book.getTopBuyOrders(Constants.ORDER_BOOK_DISPLAY_COUNT));
 
-        ArrayList<Order> sells = book.getTopSellOrders(topN);
-        printOrderBookSide("[ASK / SELL QUEUE - Lowest Price First]",
-                "(No active sell limit orders in queue)", sells);
+        System.out.println("\n  [ASK / SELL QUEUE - Lowest Price First]");
+        printOrders(book.getTopSellOrders(Constants.ORDER_BOOK_DISPLAY_COUNT));
     }
 
-    private void printOrderBookSide(String heading, String emptyMessage, ArrayList<Order> orders) {
-        System.out.println("\n  " + heading);
+    private void printOrders(ArrayList<Order> orders) {
         if (orders.isEmpty()) {
-            System.out.println("    " + emptyMessage);
+            System.out.println("    (No active orders in queue)");
             return;
         }
 
         String[] headers = { "Price (INR)", "Total Qty", "Remaining Qty" };
-        String[][] data = new String[orders.size()][3];
-        Iterator<Order> it = orders.iterator();
-        int r = 0;
-        while (it.hasNext()) {
-            Order o = it.next();
-            data[r][0] = String.format("%.2f", o.getPrice());
-            data[r][1] = String.valueOf(o.getQuantity());
-            data[r][2] = String.valueOf(o.getRemainingQuantity());
-            r++;
+        String[][] rows = new String[orders.size()][3];
+
+        for (int i = 0; i < orders.size(); i++) {
+            Order order = orders.get(i);
+            rows[i][0] = String.format("%.2f", order.getPrice());
+            rows[i][1] = String.valueOf(order.getQuantity());
+            rows[i][2] = String.valueOf(order.getRemainingQuantity());
         }
-        TableFormatter.printGrid(headers, data);
+
+        TableFormatter.printGrid(headers, rows);
     }
 
     private void viewStocksBySector() {
-        TreeMap<String, ArrayList<Stock>> sectorMap = stockService.getStocksBySector();
+        TreeMap<String, ArrayList<Stock>> sectors = stockService.getStocksBySector();
+
         System.out.println("\n--- [Companies Grouped by Sector] ---");
-        Set<String> sectors = sectorMap.keySet();
-        Iterator<String> it = sectors.iterator();
-        while (it.hasNext()) {
-            String sector = it.next();
+        for (String sector : sectors.keySet()) {
             System.out.println("\n  Sector: [" + sector + "]");
-            ArrayList<Stock> list = sectorMap.get(sector);
-            for (int i = 0; i < list.size(); i++) {
-                Stock s = list.get(i);
-                System.out.println(String.format("    %-6s | %-25s | INR %8.2f (%+.2f%%)",
-                        s.getSymbol(), s.getCompanyName(), s.getCurrentPrice(), s.getChangePercent()));
+
+            for (Stock stock : sectors.get(sector)) {
+                System.out.printf("    %-6s | %-25s | INR %8.2f (%+.2f%%)%n",
+                        stock.getSymbol(),
+                        stock.getCompanyName(),
+                        stock.getCurrentPrice(),
+                        stock.getChangePercent());
             }
         }
     }

@@ -1,6 +1,8 @@
 package model;
 
-public class Order implements Displayable, Comparable<Order> {
+import util.Constants;
+
+public class Order implements Displayable {
     private int orderId;
     private int userId;
     private int stockId;
@@ -34,98 +36,50 @@ public class Order implements Displayable, Comparable<Order> {
         this.orderType = orderType;
         this.price = price;
         this.quantity = quantity;
-        this.filledQuantity = 0;
-        this.status = "OPEN";
+        this.status = Constants.STATUS_OPEN;
     }
 
-    public int getOrderId() {
-        return this.orderId;
-    }
+    public int getOrderId() { return orderId; }
+    public void setOrderId(int orderId) { this.orderId = orderId; }
 
-    public void setOrderId(int orderId) {
-        this.orderId = orderId;
-    }
+    public int getUserId() { return userId; }
+    public void setUserId(int userId) { this.userId = userId; }
 
-    public int getUserId() {
-        return this.userId;
-    }
+    public int getStockId() { return stockId; }
+    public void setStockId(int stockId) { this.stockId = stockId; }
 
-    public void setUserId(int userId) {
-        this.userId = userId;
-    }
+    public String getOrderType() { return orderType; }
+    public void setOrderType(String orderType) { this.orderType = orderType; }
 
-    public int getStockId() {
-        return this.stockId;
-    }
+    public double getPrice() { return price; }
+    public void setPrice(double price) { this.price = price; }
 
-    public void setStockId(int stockId) {
-        this.stockId = stockId;
-    }
+    public int getQuantity() { return quantity; }
+    public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    public String getOrderType() {
-        return this.orderType;
-    }
+    public int getFilledQuantity() { return filledQuantity; }
+    public void setFilledQuantity(int filledQuantity) { this.filledQuantity = filledQuantity; }
 
-    public void setOrderType(String orderType) {
-        this.orderType = orderType;
-    }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
-    public double getPrice() {
-        return this.price;
-    }
+    public String getCreatedAt() { return createdAt; }
+    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
 
-    public void setPrice(double price) {
-        this.price = price;
-    }
-
-    public int getQuantity() {
-        return this.quantity;
-    }
-
-    public void setQuantity(int quantity) {
-        this.quantity = quantity;
-    }
-
-    public int getFilledQuantity() {
-        return this.filledQuantity;
-    }
-
-    public void setFilledQuantity(int filledQuantity) {
-        this.filledQuantity = filledQuantity;
-    }
-
-    public String getStatus() {
-        return this.status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public String getCreatedAt() {
-        return this.createdAt;
-    }
-
-    public void setCreatedAt(String createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public String getStockSymbol() {
-        return this.stockSymbol;
-    }
-
-    public void setStockSymbol(String stockSymbol) {
-        this.stockSymbol = stockSymbol;
-    }
+    public String getStockSymbol() { return stockSymbol; }
+    public void setStockSymbol(String stockSymbol) { this.stockSymbol = stockSymbol; }
 
     public int getRemainingQuantity() {
-        return this.quantity - this.filledQuantity;
+        return quantity - filledQuantity;
     }
 
-    @Override
-    public int compareTo(Order other) {
+    public String getStatusAfterFill(int fillQuantity) {
+        return fillQuantity == getRemainingQuantity() ? Constants.STATUS_FILLED : Constants.STATUS_PARTIAL;
+    }
 
-        return Integer.compare(this.orderId, other.orderId);
+    public void applyFill(int fillQuantity) {
+        status = getStatusAfterFill(fillQuantity);
+        filledQuantity += fillQuantity;
     }
 
     @Override
@@ -136,16 +90,16 @@ public class Order implements Displayable, Comparable<Order> {
 
     @Override
     public String getDisplayRow() {
-        String sym = (this.stockSymbol != null) ? this.stockSymbol : String.valueOf(this.stockId);
+        String symbol = stockSymbol == null ? String.valueOf(stockId) : stockSymbol;
+        String placedAt = createdAt == null ? "N/A" : createdAt;
+
         return String.format("%-8d %-8s %-6s %12.2f %8d %8d %-10s %-20s",
-                this.orderId, sym, this.orderType, this.price,
-                this.quantity, this.filledQuantity, this.status,
-                (this.createdAt != null) ? this.createdAt : "N/A");
+                orderId, symbol, orderType, price, quantity, filledQuantity, status, placedAt);
     }
 
     @Override
     public String toString() {
-        return "Order #" + this.orderId + " [" + this.orderType + " " + this.quantity + " @ " + this.price + ", Status="
-                + this.status + "]";
+        return "Order #" + orderId + " [" + orderType + " " + quantity
+                + " @ " + price + ", Status=" + status + "]";
     }
 }

@@ -1,5 +1,7 @@
 package app;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Scanner;
 import java.util.ArrayList;
 import database.DatabaseConnection;
@@ -19,7 +21,6 @@ import thread.PriceFluctuationThread;
 import thread.ThreadManager;
 import model.Order;
 import menu.MainMenu;
-import util.Constants;
 
 public class ApexTrade {
 
@@ -29,9 +30,12 @@ public class ApexTrade {
         System.out.println("          Virtual Automated Electronic Stock Market               ");
         System.out.println("==================================================================");
 
-        if (DatabaseConnection.getConnection() == null) {
-            System.err.println("[FATAL] Cannot establish connection with MySQL Database.");
-            System.err.println("[FATAL] Please check database credentials in util/Constants.java.");
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            System.out.println("[DB] Connected to " + connection.getCatalog() + ".");
+        } catch (SQLException e) {
+            System.err.println("[FATAL] Cannot connect to MySQL: " + e.getMessage());
+            System.err.println("[FATAL] Copy db.properties.example to db.properties and set your MySQL credentials.");
+            System.err.println("[FATAL] Ensure MySQL is running and sql/schema.sql has been applied.");
             return;
         }
 
@@ -46,10 +50,9 @@ public class ApexTrade {
         PortfolioService portfolioService = new PortfolioService(portfolioDAO, stockDAO);
         TradeService tradeService = new TradeService(tradeDAO, userDAO, portfolioDAO, orderDAO, stockDAO);
 
-        OrderQueue orderQueue = new OrderQueue(Constants.ORDER_QUEUE_CAPACITY);
-        OrderService orderService = new OrderService(orderDAO, userDAO, portfolioDAO, stockDAO, orderQueue);
-
+        OrderQueue orderQueue = new OrderQueue();
         MatchingEngine matchingEngine = new MatchingEngine(orderQueue, tradeService);
+        OrderService orderService = new OrderService(orderDAO, userDAO, portfolioDAO, stockDAO, matchingEngine);
         PriceFluctuationThread priceThread = new PriceFluctuationThread(stockDAO);
 
         ArrayList<Order> openOrders = orderDAO.findAllOpenOrders();
@@ -61,13 +64,12 @@ public class ApexTrade {
         }
 
         ThreadManager threadManager = new ThreadManager(matchingEngine, priceThread);
-        threadManager.startAll();
-
         Scanner scanner = new Scanner(System.in);
         MainMenu mainMenu = new MainMenu(scanner, userService, stockService,
                 orderService, tradeService, portfolioService, matchingEngine);
 
         try {
+            threadManager.startAll();
             mainMenu.run();
         } catch (Exception e) {
             System.err.println("[CRITICAL] Unhandled application error: " + e.getMessage());
@@ -75,7 +77,6 @@ public class ApexTrade {
         } finally {
 
             threadManager.shutdownAll();
-            DatabaseConnection.closeConnection();
             scanner.close();
             System.out.println("\n[EXIT] System terminated cleanly. Good bye!");
         }

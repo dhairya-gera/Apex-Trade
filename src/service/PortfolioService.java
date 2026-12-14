@@ -1,7 +1,7 @@
 package service;
 
 import java.util.ArrayList;
-import java.util.Iterator;
+
 import database.PortfolioDAO;
 import database.StockDAO;
 import model.Portfolio;
@@ -20,26 +20,27 @@ public class PortfolioService {
     }
 
     public double getTotalPortfolioValue(int userId) {
-        ArrayList<Portfolio> holdings = portfolioDAO.findByUser(userId);
-        double total = 0.0;
-        Iterator<Portfolio> it = holdings.iterator();
-        while (it.hasNext()) {
-            Portfolio p = it.next();
-            total += p.getCurrentValue();
-        }
-        return total;
+        return getTotal(userId, true);
     }
 
     public double getTotalInvestedValue(int userId) {
-        ArrayList<Portfolio> holdings = portfolioDAO.findByUser(userId);
-        double total = 0.0;
-        for (int i = 0; i < holdings.size(); i++) {
-            total += holdings.get(i).getInvestedValue();
-        }
-        return total;
+        return getTotal(userId, false);
     }
 
     public double getTotalProfitLoss(int userId) {
         return getTotalPortfolioValue(userId) - getTotalInvestedValue(userId);
+    }
+
+    private double getTotal(int userId, boolean currentValue) {
+        ArrayList<Portfolio> holdings = portfolioDAO.findByUser(userId);
+        double total = 0;
+
+        for (Portfolio holding : holdings) {
+            total += currentValue
+                    ? holding.getCurrentValue()
+                    : holding.getInvestedValue();
+        }
+
+        return total;
     }
 }

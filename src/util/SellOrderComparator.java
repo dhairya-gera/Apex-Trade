@@ -1,18 +1,23 @@
 package util;
 
-import java.util.Comparator;
 import model.Order;
 
-public class SellOrderComparator implements Comparator<Order> {
-    @Override
-    public int compare(Order o1, Order o2) {
-        int priceComp = Double.compare(o1.getPrice(), o2.getPrice());
-        if (priceComp != 0) {
-            return priceComp;
+public class SellOrderComparator {
+    public int compare(Order first, Order second) {
+        int byPrice = Double.compare(first.getPrice(), second.getPrice());
+        if (byPrice != 0) {
+            return byPrice;
         }
-        if (o1.getCreatedAt() != null && o2.getCreatedAt() != null) {
-            return o1.getCreatedAt().compareTo(o2.getCreatedAt());
+        return compareByTime(first, second);
+    }
+
+    static int compareByTime(Order first, Order second) {
+        if (first.getCreatedAt() != null && second.getCreatedAt() != null) {
+            int byTime = first.getCreatedAt().compareTo(second.getCreatedAt());
+            if (byTime != 0) {
+                return byTime;
+            }
         }
-        return Integer.compare(o1.getOrderId(), o2.getOrderId());
+        return Integer.compare(first.getOrderId(), second.getOrderId());
     }
 }

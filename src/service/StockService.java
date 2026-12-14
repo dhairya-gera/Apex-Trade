@@ -1,12 +1,12 @@
 package service;
 
 import java.util.ArrayList;
-import java.util.TreeMap;
 import java.util.LinkedHashSet;
-import java.util.Iterator;
+import java.util.TreeMap;
+
 import database.StockDAO;
-import model.Stock;
 import exception.StockNotFoundException;
+import model.Stock;
 
 public class StockService {
     private StockDAO stockDAO;
@@ -28,37 +28,44 @@ public class StockService {
     }
 
     public TreeMap<String, ArrayList<Stock>> getStocksBySector() {
-        TreeMap<String, ArrayList<Stock>> map = new TreeMap<String, ArrayList<Stock>>();
-        ArrayList<Stock> stocks = stockDAO.findAll();
-        for (int i = 0; i < stocks.size(); i++) {
-            Stock s = stocks.get(i);
-            String sector = s.getSector();
-            if (!map.containsKey(sector)) {
-                map.put(sector, new ArrayList<Stock>());
+        TreeMap<String, ArrayList<Stock>> sectors = new TreeMap<>();
+
+        for (Stock stock : stockDAO.findAll()) {
+            String sector = stock.getSector();
+
+            if (!sectors.containsKey(sector)) {
+                sectors.put(sector, new ArrayList<Stock>());
             }
-            map.get(sector).add(s);
+
+            sectors.get(sector).add(stock);
         }
-        return map;
+
+        return sectors;
     }
 
     public LinkedHashSet<String> getUniqueSectors() {
-        LinkedHashSet<String> set = new LinkedHashSet<String>();
-        ArrayList<Stock> stocks = stockDAO.findAll();
-        Iterator<Stock> it = stocks.iterator();
-        while (it.hasNext()) {
-            set.add(it.next().getSector());
+        LinkedHashSet<String> sectors = new LinkedHashSet<>();
+
+        for (Stock stock : stockDAO.findAll()) {
+            sectors.add(stock.getSector());
         }
-        return set;
+
+        return sectors;
     }
 
-    public String formatStockSummary(Stock s) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Stock Symbol : ").append(s.getSymbol()).append("\n")
-                .append("Company Name : ").append(s.getCompanyName()).append("\n")
-                .append("Current Price: INR ").append(String.format("%.2f", s.getCurrentPrice())).append("\n")
-                .append("Prev Close   : INR ").append(String.format("%.2f", s.getPreviousClose())).append("\n")
-                .append("Change       : ").append(String.format("%+.2f%%", s.getChangePercent())).append("\n")
-                .append("Sector       : ").append(s.getSector());
-        return sb.toString();
+    public String formatStockSummary(Stock stock) {
+        return String.format(
+                "Stock Symbol : %s%n"
+                        + "Company Name : %s%n"
+                        + "Current Price: INR %.2f%n"
+                        + "Prev Close   : INR %.2f%n"
+                        + "Change       : %+.2f%%%n"
+                        + "Sector       : %s",
+                stock.getSymbol(),
+                stock.getCompanyName(),
+                stock.getCurrentPrice(),
+                stock.getPreviousClose(),
+                stock.getChangePercent(),
+                stock.getSector());
     }
 }

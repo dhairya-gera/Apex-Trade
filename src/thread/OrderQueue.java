@@ -4,39 +4,17 @@ import java.util.LinkedList;
 import model.Order;
 
 public class OrderQueue {
-    private LinkedList<Order> queue;
-    private int capacity;
+    private final LinkedList<Order> orders = new LinkedList<>();
 
-    public OrderQueue(int capacity) {
-        this.queue = new LinkedList<Order>();
-        this.capacity = capacity;
+    public void addOrder(Order order) {
+        orders.addLast(order);
     }
 
-    public synchronized void produce(Order order) throws InterruptedException {
-        while (queue.size() >= capacity) {
-            wait();
-        }
-        queue.addLast(order);
-        notifyAll();
+    public boolean isEmpty() {
+        return orders.isEmpty();
     }
 
-    public synchronized Order consume() throws InterruptedException {
-        while (queue.isEmpty()) {
-            wait(1500);
-            if (!MarketState.isOpen() && queue.isEmpty()) {
-                return null;
-            }
-        }
-        Order order = queue.removeFirst();
-        notifyAll();
-        return order;
-    }
-
-    public synchronized int size() {
-        return queue.size();
-    }
-
-    public synchronized boolean isEmpty() {
-        return queue.isEmpty();
+    public Order nextOrder() {
+        return orders.removeFirst();
     }
 }

@@ -1,88 +1,92 @@
 package database;
 
 import java.sql.Connection;
-import java.sql.Statement;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import model.Stock;
+
 import exception.StockNotFoundException;
+import model.Stock;
 
 public class StockDAO {
-
     public ArrayList<Stock> findAll() {
-        ArrayList<Stock> list = new ArrayList<Stock>();
-        Connection conn = DatabaseConnection.getConnection();
-        Statement stmt = null;
-        ResultSet rs = null;
-        try {
-            stmt = conn.createStatement();
-            rs = stmt.executeQuery("SELECT * FROM stocks ORDER BY stock_id ASC");
+        String sql = "SELECT * FROM stocks ORDER BY stock_id";
+        ArrayList<Stock> stocks = new ArrayList<>();
+
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql);
+                ResultSet rs = stmt.executeQuery()) {
+
             while (rs.next()) {
-                list.add(mapStock(rs));
+                stocks.add(mapStock(rs));
             }
         } catch (SQLException e) {
             System.err.println("[StockDAO] Query error: " + e.getMessage());
-        } finally {
-            closeResultSet(rs);
-            closeStatement(stmt);
         }
-        return list;
+
+        return stocks;
     }
 
     public Stock findBySymbol(String symbol) throws StockNotFoundException {
-        Connection conn = DatabaseConnection.getConnection();
-        Statement stmt = null;
-        ResultSet rs = null;
-        try {
-            stmt = conn.createStatement();
-            String sql = "SELECT * FROM stocks WHERE symbol = '" + symbol.trim().toUpperCase() + "'";
-            rs = stmt.executeQuery(sql);
-            if (rs.next()) {
-                return mapStock(rs);
-            } else {
-                throw new StockNotFoundException("Stock with symbol '" + symbol + "' not found.");
+        String sql = "SELECT * FROM stocks WHERE symbol = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, symbol.trim().toUpperCase());
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapStock(rs);
+                }
             }
         } catch (SQLException e) {
             throw new StockNotFoundException("Stock query error: " + e.getMessage());
-        } finally {
-            closeResultSet(rs);
-            closeStatement(stmt);
         }
+
+        throw new StockNotFoundException("Stock with symbol '" + symbol + "' not found.");
     }
 
     public Stock findById(int stockId) throws StockNotFoundException {
-        Connection conn = DatabaseConnection.getConnection();
-        Statement stmt = null;
-        ResultSet rs = null;
-        try {
-            stmt = conn.createStatement();
-            String sql = "SELECT * FROM stocks WHERE stock_id = " + stockId;
-            rs = stmt.executeQuery(sql);
-            if (rs.next()) {
-                return mapStock(rs);
-            } else {
-                throw new StockNotFoundException("Stock ID #" + stockId + " not found.");
+        String sql = "SELECT * FROM stocks WHERE stock_id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, stockId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapStock(rs);
+                }
             }
         } catch (SQLException e) {
             throw new StockNotFoundException("Stock query error: " + e.getMessage());
-        } finally {
-            closeResultSet(rs);
-            closeStatement(stmt);
+        }
+
+        throw new StockNotFoundException("Stock ID #" + stockId + " not found.");
+    }
+
+    public void updatePrice(Connection conn, int stockId, double newPrice) throws SQLException {
+        String sql = "UPDATE stocks SET current_price = ? WHERE stock_id = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setDouble(1, newPrice);
+            stmt.setInt(2, stockId);
+            stmt.executeUpdate();
         }
     }
 
-    public void updatePrice(int stockId, double newPrice) {
-        Connection conn = DatabaseConnection.getConnection();
-        Statement stmt = null;
-        try {
-            stmt = conn.createStatement();
-            String sql = "UPDATE stocks SET current_price = " + newPrice + " WHERE stock_id = " + stockId;
-            stmt.executeUpdate(sql);
+    public void adjustPrice(int stockId, double factor) {
+        String sql = "UPDATE stocks SET current_price = ROUND(GREATEST(1.0, current_price * ?), 2) "
+                + "WHERE stock_id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setDouble(1, factor);
+            stmt.setInt(2, stockId);
+            stmt.executeUpdate();
         } catch (SQLException e) {
             System.err.println("[StockDAO] Update price error: " + e.getMessage());
-        } finally {
-            closeStatement(stmt);
         }
     }
 
@@ -96,21 +100,5 @@ public class StockDAO {
                 rs.getLong("total_shares"),
                 rs.getString("sector"),
                 rs.getString("created_at"));
-    }
-
-    private void closeStatement(Statement stmt) {
-        try {
-            if (stmt != null)
-                stmt.close();
-        } catch (SQLException e) {
-        }
-    }
-
-    private void closeResultSet(ResultSet rs) {
-        try {
-            if (rs != null)
-                rs.close();
-        } catch (SQLException e) {
-        }
     }
 }

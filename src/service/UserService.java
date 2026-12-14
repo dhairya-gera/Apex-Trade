@@ -1,10 +1,14 @@
 package service;
 
+import java.sql.Connection;
+import java.sql.SQLException;
+
+import database.DatabaseConnection;
 import database.UserDAO;
-import model.User;
-import exception.UserNotFoundException;
 import exception.DuplicateUserException;
 import exception.InsufficientFundsException;
+import exception.UserNotFoundException;
+import model.User;
 import util.Constants;
 
 public class UserService {
@@ -14,9 +18,11 @@ public class UserService {
         this.userDAO = userDAO;
     }
 
-    public User register(String username, String password, String fullName) throws DuplicateUserException {
+    public User register(String username, String password, String fullName)
+            throws DuplicateUserException {
         User user = new User(username, password, fullName, Constants.DEFAULT_BALANCE);
         userDAO.insertUser(user);
+
         try {
             return userDAO.findByUsername(username);
         } catch (UserNotFoundException e) {
@@ -30,6 +36,7 @@ public class UserService {
         if (!user.getPassword().equals(password)) {
             throw new UserNotFoundException("Invalid password for user '" + username + "'.");
         }
+
         return user;
     }
 
@@ -37,12 +44,16 @@ public class UserService {
         return userDAO.findById(userId);
     }
 
-    public void addFunds(int userId, double amount) throws UserNotFoundException, InsufficientFundsException {
-        if (amount <= 0.0) {
-            throw new InsufficientFundsException("Deposit amount must be positive. Received: " + amount);
+    public void addFunds(int userId, double amount)
+            throws UserNotFoundException, InsufficientFundsException, SQLException {
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new InsufficientFundsException(
+                    "Deposit amount must be positive. Received: " + amount);
         }
-        User user = userDAO.findById(userId);
-        double updatedBalance = user.getBalance() + amount;
-        userDAO.updateBalance(userId, updatedBalance);
+
+        userDAO.findById(userId);
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            userDAO.creditCash(conn, userId, amount);
+        }
     }
 }

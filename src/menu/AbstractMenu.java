@@ -16,72 +16,56 @@ public abstract class AbstractMenu {
     protected abstract boolean handleChoice(int choice);
 
     public void run() {
-        boolean continueLoop = true;
-        while (continueLoop) {
+        while (true) {
             display();
-            int choice = readIntChoice();
-            if (choice == -1) {
-                System.out.println("  [!] Invalid selection. Please enter a valid menu number.");
-                continue;
+            int choice = readIntPrompt("Enter your choice: ");
+
+            if (choice > 0 && !handleChoice(choice)) {
+                break;
             }
-            continueLoop = handleChoice(choice);
         }
     }
 
     protected void display() {
-        System.out.println();
+        System.out.println("\n==================================================");
+        System.out.println("  " + title);
         System.out.println("==================================================");
-        System.out.println("  " + this.title);
-        System.out.println("==================================================");
+
         for (int i = 0; i < options.length; i++) {
-            System.out.println("  [" + (i + 1) + "] " + options[i]);
-        }
-        System.out.print("  Select option (1-" + options.length + "): ");
-    }
-
-    protected int readIntChoice() {
-        try {
-            String input = scanner.nextLine().trim();
-            if (input.isEmpty())
-                return -1;
-            return Integer.parseInt(input);
-        } catch (NumberFormatException e) {
-            return -1;
+            System.out.println("  " + (i + 1) + ". " + options[i]);
         }
     }
 
-    protected String readPrompt(String message) {
-        System.out.print("  " + message);
+    protected String readPrompt(String prompt) {
+        System.out.print(prompt);
         return scanner.nextLine().trim();
     }
 
-    protected double readDoublePrompt(String message) {
-        System.out.print("  " + message);
+    protected int readIntPrompt(String prompt) {
         try {
-            double val = Double.parseDouble(scanner.nextLine().trim());
-            if (val <= 0.0) {
-                System.out.println("  [!] Amount must be strictly greater than 0.");
-                return -1.0;
+            int value = Integer.parseInt(readPrompt(prompt));
+            if (value > 0) {
+                return value;
             }
-            return val;
         } catch (NumberFormatException e) {
-            System.out.println("  [!] Please enter a valid decimal number.");
-            return -1.0;
+            // Show the input error below
         }
+
+        System.out.println("  [!] Enter a valid whole number greater than zero.");
+        return -1;
     }
 
-    protected int readIntPrompt(String message) {
-        System.out.print("  " + message);
+    protected double readDoublePrompt(String prompt) {
         try {
-            int val = Integer.parseInt(scanner.nextLine().trim());
-            if (val <= 0) {
-                System.out.println("  [!] Quantity must be at least 1.");
-                return -1;
+            double value = Double.parseDouble(readPrompt(prompt));
+            if (Double.isFinite(value) && value > 0) {
+                return value;
             }
-            return val;
         } catch (NumberFormatException e) {
-            System.out.println("  [!] Please enter a valid whole number.");
-            return -1;
+            // Show the input error below
         }
+
+        System.out.println("  [!] Enter a valid decimal number greater than zero.");
+        return -1.0;
     }
 }

@@ -1,75 +1,81 @@
 package model;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.PriorityQueue;
+
 import util.BuyOrderComparator;
 import util.SellOrderComparator;
 
 public class OrderBook {
-    private int stockId;
-    private PriorityQueue<Order> buyQueue;
-    private PriorityQueue<Order> sellQueue;
+    private final int stockId;
+    private final ArrayList<Order> buyOrders = new ArrayList<>();
+    private final ArrayList<Order> sellOrders = new ArrayList<>();
+    private final BuyOrderComparator buyPriority = new BuyOrderComparator();
+    private final SellOrderComparator sellPriority = new SellOrderComparator();
 
     public OrderBook(int stockId) {
         this.stockId = stockId;
-        this.buyQueue = new PriorityQueue<Order>(11, new BuyOrderComparator());
-        this.sellQueue = new PriorityQueue<Order>(11, new SellOrderComparator());
     }
 
     public int getStockId() {
-        return this.stockId;
+        return stockId;
     }
 
-    public synchronized void addBuyOrder(Order order) {
-        this.buyQueue.add(order);
-    }
-
-    public synchronized void addSellOrder(Order order) {
-        this.sellQueue.add(order);
-    }
-
-    public synchronized Order peekBestBuy() {
-        return this.buyQueue.peek();
-    }
-
-    public synchronized Order peekBestSell() {
-        return this.sellQueue.peek();
-    }
-
-    public synchronized Order pollBestBuy() {
-        return this.buyQueue.poll();
-    }
-
-    public synchronized Order pollBestSell() {
-        return this.sellQueue.poll();
-    }
-
-    public synchronized int getBuyQueueSize() {
-        return this.buyQueue.size();
-    }
-
-    public synchronized int getSellQueueSize() {
-        return this.sellQueue.size();
-    }
-
-    public synchronized ArrayList<Order> getTopBuyOrders(int count) {
-        return getTopOrders(this.buyQueue, new BuyOrderComparator(), count);
-    }
-
-    public synchronized ArrayList<Order> getTopSellOrders(int count) {
-        return getTopOrders(this.sellQueue, new SellOrderComparator(), count);
-    }
-
-    private ArrayList<Order> getTopOrders(PriorityQueue<Order> queue, Comparator<Order> comparator, int count) {
-        ArrayList<Order> sorted = new ArrayList<Order>(queue);
-        Collections.sort(sorted, comparator);
-
-        ArrayList<Order> result = new ArrayList<Order>();
-        for (int i = 0; i < sorted.size() && i < count; i++) {
-            result.add(sorted.get(i));
+    public void addBuyOrder(Order order) {
+        int index = 0;
+        while (index < buyOrders.size() && buyPriority.compare(order, buyOrders.get(index)) >= 0) {
+            index++;
         }
-        return result;
+        buyOrders.add(index, order);
+    }
+
+    public void addSellOrder(Order order) {
+        int index = 0;
+        while (index < sellOrders.size() && sellPriority.compare(order, sellOrders.get(index)) >= 0) {
+            index++;
+        }
+        sellOrders.add(index, order);
+    }
+
+    public Order peekBestBuy() {
+        return buyOrders.isEmpty() ? null : buyOrders.get(0);
+    }
+
+    public Order peekBestSell() {
+        return sellOrders.isEmpty() ? null : sellOrders.get(0);
+    }
+
+    public Order pollBestBuy() {
+        return buyOrders.isEmpty() ? null : buyOrders.remove(0);
+    }
+
+    public Order pollBestSell() {
+        return sellOrders.isEmpty() ? null : sellOrders.remove(0);
+    }
+
+    public int getBuyQueueSize() {
+        return buyOrders.size();
+    }
+
+    public int getSellQueueSize() {
+        return sellOrders.size();
+    }
+
+    public ArrayList<Order> getTopBuyOrders(int count) {
+        return getTopOrders(buyOrders, count);
+    }
+
+    public ArrayList<Order> getTopSellOrders(int count) {
+        return getTopOrders(sellOrders, count);
+    }
+
+    private ArrayList<Order> getTopOrders(ArrayList<Order> sortedOrders, int count) {
+        ArrayList<Order> orders = new ArrayList<>();
+        int limit = Math.min(count, sortedOrders.size());
+
+        for (int i = 0; i < limit; i++) {
+            orders.add(sortedOrders.get(i));
+        }
+
+        return orders;
     }
 }

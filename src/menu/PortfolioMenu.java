@@ -1,11 +1,12 @@
 package menu;
 
-import java.util.Scanner;
 import java.util.ArrayList;
+import java.util.Scanner;
+
 import model.Displayable;
-import model.User;
 import model.Portfolio;
 import model.Trade;
+import model.User;
 import service.PortfolioService;
 import service.TradeService;
 import util.TableFormatter;
@@ -15,10 +16,12 @@ public class PortfolioMenu extends AbstractMenu {
     private PortfolioService portfolioService;
     private TradeService tradeService;
 
-    public PortfolioMenu(Scanner scanner, User currentUser, PortfolioService portfolioService,
-            TradeService tradeService) {
+    public PortfolioMenu(Scanner scanner, User currentUser,
+            PortfolioService portfolioService, TradeService tradeService) {
         super(scanner, "PORTFOLIO & TRADE AUDIT",
-                new String[] { "View Stock Holdings & P&L", "View Executed Trade Log", "Back to Dashboard" });
+                new String[] { "View Stock Holdings & P&L",
+                        "View Executed Trade Log", "Back to Dashboard" });
+
         this.currentUser = currentUser;
         this.portfolioService = portfolioService;
         this.tradeService = tradeService;
@@ -42,7 +45,9 @@ public class PortfolioMenu extends AbstractMenu {
     }
 
     private void viewHoldings() {
-        ArrayList<Portfolio> holdings = portfolioService.getUserPortfolio(currentUser.getUserId());
+        int userId = currentUser.getUserId();
+        ArrayList<Portfolio> holdings = portfolioService.getUserPortfolio(userId);
+
         System.out.println("\n--- [Active Stock Holdings] ---");
         if (holdings.isEmpty()) {
             System.out.println("  You currently hold zero shares in any company.");
@@ -51,18 +56,21 @@ public class PortfolioMenu extends AbstractMenu {
 
         TableFormatter.printTable(new ArrayList<Displayable>(holdings));
 
-        double totalInvested = portfolioService.getTotalInvestedValue(currentUser.getUserId());
-        double totalCurrent = portfolioService.getTotalPortfolioValue(currentUser.getUserId());
-        double totalPnL = portfolioService.getTotalProfitLoss(currentUser.getUserId());
-        double pnlPct = (totalInvested > 0.0) ? (totalPnL / totalInvested * 100.0) : 0.0;
+        double invested = portfolioService.getTotalInvestedValue(userId);
+        double currentValue = portfolioService.getTotalPortfolioValue(userId);
+        double profitLoss = portfolioService.getTotalProfitLoss(userId);
+        double percent = invested > 0 ? profitLoss / invested * 100 : 0;
 
-        System.out.println(String.format("  Total Invested Capital : INR %,15.2f", totalInvested));
-        System.out.println(String.format("  Current Market Value   : INR %,15.2f", totalCurrent));
-        System.out.println(String.format("  Total Net Unrealized   : INR %+,15.2f (%+.2f%%)", totalPnL, pnlPct));
+        System.out.printf("  Total Invested Capital : INR %,15.2f%n", invested);
+        System.out.printf("  Current Market Value   : INR %,15.2f%n", currentValue);
+        System.out.printf("  Total Net Unrealized   : INR %+,15.2f (%+.2f%%)%n",
+                profitLoss, percent);
     }
 
     private void viewTrades() {
-        ArrayList<Trade> trades = tradeService.getTradeHistory(currentUser.getUserId());
+        ArrayList<Trade> trades =
+                tradeService.getTradeHistory(currentUser.getUserId());
+
         System.out.println("\n--- [Executed Trade Settlement History] ---");
         if (trades.isEmpty()) {
             System.out.println("  No matched trades recorded for your account yet.");

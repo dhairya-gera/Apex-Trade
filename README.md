@@ -1,123 +1,111 @@
-# APEX TRADE — Paper Stock Exchange (CA-3 Project)
+# ApexTrade
 
-A complete, robust, multi-threaded virtual stock exchange developed in core Java using direct MySQL JDBC integration.
+ApexTrade is a command-line paper trading application built with Java and MySQL. It lets users manage virtual cash, browse stocks, place buy and sell orders, and view portfolios and completed trades. The application checks for a match as soon as an order is saved. A timer updates stock prices every five seconds.
 
----
+## Features
 
-## 1. Setup & Execution Guide
+- User registration and login
+- Virtual account balances and deposits
+- Stock listings, company details, and sector browsing
+- Limit buy and sell orders
+- Order matching with partial fills
+- Portfolio holdings and profit/loss summaries
+- Trade history stored in MySQL, a text log, and a serialized file
+- Automatic order matching on submission and a background price simulator
+- Input validation and custom exceptions for common errors
 
-### 1.1 Prerequisites
-1. **JDK 8 or higher** (Tested on JDK 17, 21, and 26).
-2. **MySQL Server** (Running locally on default port `3306`).
-3. **MySQL Connector/J JAR** (`mysql-connector-j-9.1.0.jar` or any `mysql-connector-j-8.x.x.jar`).
+## Requirements
 
----
+- JDK 8 or newer
+- MySQL Server running on port `3306` (or update the database URL)
+- MySQL Connector/J
 
-### 1.2 Step 1: Database Setup
-1. Open MySQL Command Line Client or MySQL Workbench.
-2. Run the provided schema script: 
+The project includes `lib/mysql-connector-j-9.1.0.jar`. If that file is missing, add a MySQL Connector/J JAR to the `lib/` directory.
+
+## Database setup
+
+From the project root, run the schema script:
+
 ```bash
-mysql -u root -p < "sql/schema.sql"
+mysql -u root -p < sql/schema.sql
 ```
-Or inside the MySQL CLI:
+
+Alternatively, open MySQL and run:
+
 ```sql
 SOURCE sql/schema.sql;
 ```
-This automatically drops/creates the `apex_trade` database, creates all 5 tables (`users`, `stocks`, `orders`, `trades`, `portfolios`), and seeds 8 companies plus 2 pre-funded traders (`alice` and `bob`).
 
-3. If your MySQL credentials are not the defaults, copy
-   `db.properties.example` to `db.properties` and update the values there.
-   The application also accepts `DB_URL`, `DB_USER`, and `DB_PASSWORD`
-   environment variables when a corresponding property is not configured.
+The script recreates the `apex_trade` database, creates its tables, and inserts sample stocks and users. **Running it again drops and recreates the database, so existing data will be deleted.**
 
----
+The sample accounts are:
 
-### 1.3 Step 2: JDBC Driver Placement
-Place your MySQL Connector JAR inside the `lib/` directory:
-```
-ApexTrade/
-   └── lib/
-        └── mysql-connector-j-9.1.0.jar
-```
-*(You can download the official connector from https://dev.mysql.com/downloads/connector/j/)*
+| Username | Password | Starting balance |
+|---|---|---:|
+| `alice` | `alice123` | ₹500,000 |
+| `bob` | `bob123` | ₹500,000 |
 
----
+Copy `db.properties.example` to `db.properties` in the project root and set `db.url`, `db.user`, and `db.password` to match your MySQL setup. The local `db.properties` file is ignored by Git. Alternatively, set `APEXTRADE_DB_URL`, `APEXTRADE_DB_USER`, and `APEXTRADE_DB_PASSWORD` environment variables. Java system properties (`db.url`, `db.user`, and `db.password`) take precedence over environment variables, which take precedence over `db.properties`; `src/util/Constants.java` values are the fallback.
 
-### 1.4 Step 3: Compilation (javac)
+## Compile and run
 
-Open PowerShell or Command Prompt in the `ApexTrade` project root folder:
+Run these commands from the project root in PowerShell:
 
 ```powershell
-# Windows PowerShell
-mkdir bin -Force
-javac -cp "lib/*" -d bin (Get-ChildItem -Path src -Recurse -Filter "*.java").FullName
-```
-
-Or on standard Command Prompt:
-```cmd
-mkdir bin
-dir /s /b src\*.java > sources.txt
-javac -cp "lib/*" -d bin @sources.txt
-del sources.txt
-```
-
----
-
-### 1.5 Step 4: Execution (java)
-
-Run the application:
-
-```powershell
-# Windows PowerShell / CMD
+New-Item -ItemType Directory -Force bin
+$files = Get-ChildItem src -Recurse -Filter *.java
+javac -encoding UTF-8 -cp "lib/*" -d bin $files.FullName
 java -cp "bin;lib/*" app.ApexTrade
 ```
 
----
+For Command Prompt:
 
-## 2. Sample End-to-End Test Run
+```cmd
+mkdir bin
+dir /s /b src\*.java > sources.txt
+javac -encoding UTF-8 -cp "lib/*" -d bin @sources.txt
+java -cp "bin;lib/*" app.ApexTrade
+del sources.txt
+```
 
-### Pre-seeded Credentials for Testing
-- **User 1**: `alice` / `alice123` (Starting cash: ₹500,000.00; Holds: 200 APEX, 100 ZENT, 500 SKYP)
-- **User 2**: `bob` / `bob123` (Starting cash: ₹500,000.00; Holds: 300 NOVA, 150 BOLT, 100 NXGN)
+## Example: matching two orders
 
----
+1. Log in as Alice and place a sell order for 50 APEX shares at ₹150.
+2. Log out, then log in as Bob and place a buy order for 50 APEX shares at ₹155.
+3. Since Bob's limit price meets Alice's ask price, the trade can execute at ₹150 per share.
 
-### Test Case Walkthrough
+At execution, Bob's reserved cash is adjusted to the trade price, Alice receives the sale proceeds, and Bob's portfolio receives the shares. Completed trades are recorded in the database and trade log files.
 
-#### Scenario A: Login and Place Matching Orders
-1. **Launch**: Application displays welcome banner, connects to MySQL, initializes order books and background threads.
-2. **Trader Alice places a SELL order**:
-   - Menu Option: `2` (Login) -> `alice` / `alice123`
-   - Dashboard Option: `4` (Trade & Order Desk) -> `2` (Place Limit SELL Order)
-   - Stock Symbol: `APEX`
-   - Limit Sell Price: `150.00`
-   - Quantity: `50`
-   - *Result*: 50 shares of APEX reserved from Alice's portfolio and placed into the APEX sell order book.
-   - Select `4` (Back to Dashboard) -> Select `6` (Logout).
+## Input validation examples
 
-3. **Trader Bob places a matching BUY order**:
-   - Menu Option: `2` (Login) -> `bob` / `bob123`
-   - Dashboard Option: `4` (Trade & Order Desk) -> `1` (Place Limit BUY Order)
-   - Stock Symbol: `APEX`
-   - Limit Buy Price: `155.00`
-   - Quantity: `50`
-   - *Result*: ₹7,750.00 cash reserved.
-   - *Automatic Matching Triggered*:
-     - Buy price (₹155.00) >= Sell price (₹150.00).
-     - Trade executes immediately at ₹150.00 for 50 shares!
-     - Bob receives ₹250.00 refund (difference of ₹5.00/share).
-     - Alice receives ₹7,500.00 credited to her cash balance.
-     - Bob's portfolio now reflects 50 shares of APEX @ ₹150.00.
-     - Trade logged to console and MySQL database (`trades` table).
+The application rejects invalid operations such as:
 
----
+- Registering a username that already exists
+- Selling more shares than the user holds
+- Placing a buy order that exceeds the user's cash balance
+- Entering an unknown stock symbol
+- Entering a non-numeric or non-positive price or quantity
 
-## 3. Five (5) Required Invalid Input Test Cases
+## Project layout
 
-| Case # | Scenario Tested | Console Inputs | Expected System Behavior | Custom Exception / Logic Used |
-|---|---|---|---|---|
-| **Case 1** | Duplicate User Registration | `1` (Register) -> Username: `alice` | Rejects with message: `[!] Registration Failed: Username 'alice' is already taken.` | `DuplicateUserException` caught |
-| **Case 2** | Short Selling / Selling Unowned Shares | Login `bob` -> Sell `ZENT`, Price `200`, Qty `10` | Rejects with: `[!] Order Rejected: Insufficient shares! Required to sell: 10, Available: 0` | `InsufficientSharesException` caught |
-| **Case 3** | Insufficient Cash Overdraft | Login `bob` -> Buy `NXGN`, Price `350`, Qty `2000` (Costs ₹700,000; Balance ₹500,000) | Rejects with: `[!] Order Rejected: Insufficient funds! Required: 700000.00, Available: 500000.00` | `InsufficientFundsException` caught |
-| **Case 4** | Non-existent Stock Symbol | Login `alice` -> Buy Symbol `FAKECO`, Price `100`, Qty `10` | Rejects with: `[!] Invalid or unknown stock symbol.` | `InputValidator.isValidStockSymbol()` + `HashSet` lookup |
-| **Case 5** | Negative Price / Invalid Numeric Format | Login `alice` -> Buy `APEX`, Price `-50.0` or `abc` | Rejects with: `[!] Please enter a valid decimal number.` / `Limit buy price must be positive.` | `InvalidOrderException` + `NumberFormatException` handling |
+```text
+ApexTrade/
+├── data/       Trade log and serialized trade history
+├── lib/        MySQL Connector/J
+├── sql/        Database schema and sample data
+└── src/
+    ├── app/        Application entry point
+    ├── database/   JDBC database access
+    ├── exception/  Custom exceptions
+    ├── menu/       Command-line menus
+    ├── model/      Application data classes
+    ├── service/    Business logic
+    ├── thread/     Matching engine and market simulation
+    └── util/       Shared utilities and constants
+```
+
+## Notes
+
+- This is a paper trading application. It does not connect to a real brokerage or execute real financial transactions.
+- Open and partially filled orders are restored from MySQL when the application starts.
+- The `data/` directory is created when the application writes trade logs or serialized trade history.

@@ -1,6 +1,7 @@
 package model;
 
-public class User implements Displayable, Comparable<User> {
+public class User implements Displayable {
+
     private int userId;
     private String username;
     private String password;
@@ -11,7 +12,8 @@ public class User implements Displayable, Comparable<User> {
     public User() {
     }
 
-    public User(int userId, String username, String password, String fullName, double balance, String createdAt) {
+    public User(int userId, String username, String password, String fullName,
+            double balance, String createdAt) {
         this.userId = userId;
         this.username = username;
         this.password = password;
@@ -27,71 +29,39 @@ public class User implements Displayable, Comparable<User> {
         this.balance = balance;
     }
 
-    public int getUserId() {
-        return this.userId;
-    }
+    public int getUserId() { return userId; }
+    public void setUserId(int userId) { this.userId = userId; }
 
-    public void setUserId(int userId) {
-        this.userId = userId;
-    }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
 
-    public String getUsername() {
-        return this.username;
-    }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 
-    public void setUsername(String username) {
-        this.username = username;
-    }
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
 
-    public String getPassword() {
-        return this.password;
-    }
+    public double getBalance() { return balance; }
+    public void setBalance(double balance) { this.balance = balance; }
 
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getFullName() {
-        return this.fullName;
-    }
-
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
-    public double getBalance() {
-        return this.balance;
-    }
-
-    public void setBalance(double balance) {
-        this.balance = balance;
-    }
-
-    public String getCreatedAt() {
-        return this.createdAt;
-    }
-
-    public void setCreatedAt(String createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    @Override
-    public int compareTo(User other) {
-        return this.username.compareTo(other.username);
-    }
+    public String getCreatedAt() { return createdAt; }
+    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
 
     @Override
     public String getDisplayHeader() {
-        return String.format("%-8s %-15s %-22s %16s", "User ID", "Username", "Full Name", "Cash Balance");
+        return String.format("%-8s %-15s %-22s %16s",
+                "User ID", "Username", "Full Name", "Cash Balance");
     }
 
     @Override
     public String getDisplayRow() {
-        return String.format("%-8d %-15s %-22s %,16.2f", this.userId, this.username, this.fullName, this.balance);
+        return String.format("%-8d %-15s %-22s %,16.2f",
+                userId, username, fullName, balance);
     }
 
     @Override
     public String toString() {
-        return "User[ID=" + this.userId + ", username=" + this.username + ", balance=" + this.balance + "]";
+        return "User[ID=" + userId + ", username=" + username
+                + ", balance=" + balance + "]";
     }
 }
